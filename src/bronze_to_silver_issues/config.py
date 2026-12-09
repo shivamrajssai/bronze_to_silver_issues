@@ -72,7 +72,6 @@ class ExecutionConfig:
     recommended_batch_size: int = 697
     s3_timeout_seconds: int = 30
     diagnosis_workers: int = 8
-    local_output_dir: str = "output"
 
 
 @dataclass
@@ -121,7 +120,6 @@ class AppConfig:
                 recommended_batch_size=int(exec_data.get("recommended_batch_size", config.execution.recommended_batch_size)),
                 s3_timeout_seconds=int(exec_data.get("s3_timeout_seconds", config.execution.s3_timeout_seconds)),
                 diagnosis_workers=int(exec_data.get("diagnosis_workers", config.execution.diagnosis_workers)),
-                local_output_dir=exec_data.get("local_output_dir", config.execution.local_output_dir),
             )
 
         return config

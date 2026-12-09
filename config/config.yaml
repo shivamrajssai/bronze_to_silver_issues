@@ -42,6 +42,4 @@ execution:
   s3_timeout_seconds: 30
   # Parallel workers for Bronze issue diagnosis
   diagnosis_workers: 8
-  # Local output directory
-  local_output_dir: "output"
 

@@ -13,8 +13,8 @@ env/
 .coverage
 htmlcov/
 .DS_Store
-output/*.xlsx
-output/*.csv
-!output/.gitkeep
+*.xlsx
+*.csv
 *.log
 .env
+

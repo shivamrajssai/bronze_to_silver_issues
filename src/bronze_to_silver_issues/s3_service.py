@@ -111,3 +111,24 @@ class S3Service:
         except Exception as e:
             logger.warning(f"Error parsing CSV from s3://{bucket}/{key}: {e}")
             return None
+
+    def upload_bytes(
+        self,
+        data_bytes: bytes,
+        bucket: str,
+        key: str,
+        content_type: str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ) -> bool:
+        """Upload raw bytes directly to S3."""
+        try:
+            self.client.put_object(
+                Bucket=bucket,
+                Key=key,
+                Body=data_bytes,
+                ContentType=content_type,
+            )
+            logger.info(f"Uploaded {len(data_bytes)} bytes to s3://{bucket}/{key}")
+            return True
+        except (ClientError, BotoCoreError) as e:
+            logger.error(f"Failed to upload to s3://{bucket}/{key}: {e}")
+            return False

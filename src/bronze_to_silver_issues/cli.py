@@ -49,11 +49,6 @@ def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
         help="Override base Silver S3 prefix.",
     )
     parser.add_argument(
-        "-o", "--output-dir",
-        dest="output_dir",
-        help="Local output directory to save generated .xlsx report (default: output).",
-    )
-    parser.add_argument(
         "--dry-run",
         dest="dry_run",
         action="store_true",
@@ -96,7 +91,7 @@ def run_batch_check(
         prefix_template=config.s3.prefix_template,
     )
 
-    bucket, _ = parse_s3_uri(config.s3.base_prefix)
+    bucket, root_prefix = parse_s3_uri(config.s3.base_prefix)
 
     parser = LogParser(
         s3_service=s3_service,
@@ -181,13 +176,22 @@ def run_batch_check(
     issue_rows, diag_errors = investigator.investigate(results)
     unprocessed_count += diag_errors
 
-    # 5. Generate Single Consolidated Excel Workbook (2 Sheets, No CSVs)
-    local_dir = Path(config.execution.local_output_dir) / "logs_check"
-    local_dir.mkdir(parents=True, exist_ok=True)
-    local_xlsx_path = local_dir / f"{batch_path.stem}.xlsx"
-
+    # 5. Generate Single Consolidated Excel Workbook in memory & upload to S3 (2 Sheets, No CSVs)
     report_builder = ReportBuilder(results, issue_rows=issue_rows)
-    report_builder.save_excel(str(local_xlsx_path))
+    excel_bytes = report_builder.get_excel_bytes()
+
+    clean_root = root_prefix.rstrip("/")
+    s3_folder = config.s3.output_folder_name.strip("/")
+    s3_key_xlsx = (
+        f"{clean_root}/{s3_folder}/{batch_path.stem}.xlsx"
+        if clean_root
+        else f"{s3_folder}/{batch_path.stem}.xlsx"
+    )
+    s3_dest_uri = f"s3://{bucket}/{s3_key_xlsx}"
+
+    uploaded = s3_service.upload_bytes(excel_bytes, bucket, s3_key_xlsx)
+    if not uploaded:
+        raise RuntimeError(f"Failed to upload consolidated Excel report to {s3_dest_uri}")
 
     elapsed = time.monotonic() - start_time
     print_cli_summary(
@@ -196,10 +200,10 @@ def run_batch_check(
         issue_rows=issue_rows,
         unprocessed_count=unprocessed_count,
         elapsed_seconds=elapsed,
-        local_path=str(local_xlsx_path),
+        output_uri=s3_dest_uri,
     )
 
-    return results, issue_rows, str(local_xlsx_path)
+    return results, issue_rows, s3_dest_uri
 
 
 def print_cli_summary(
@@ -208,7 +212,7 @@ def print_cli_summary(
     issue_rows: List[Dict[str, Any]],
     unprocessed_count: int,
     elapsed_seconds: float,
-    local_path: str,
+    output_uri: str,
 ) -> None:
     """Display the complete consolidated execution summary."""
     total_processed = len(results)
@@ -244,8 +248,8 @@ def print_cli_summary(
     print(f" Total surveys diagnosed              : {len(issue_rows)}")
     print(f" Surveys that could not be processed  : {unprocessed_count}")
     print(f" Total execution time                 : {elapsed_seconds:.2f}s")
-    print(f" Primary monitoring report (Sheet 1)  : {local_path} [Survey Logs Check]")
-    print(f" Issue diagnosis report (Sheet 2)     : {local_path} [Bronze_Silver_Issues]")
+    print(f" Primary monitoring report (Sheet 1)  : {output_uri} [Survey Logs Check]")
+    print(f" Issue diagnosis report (Sheet 2)     : {output_uri} [Bronze_Silver_Issues]")
     print("=" * 68 + "\n")
 
 
@@ -256,8 +260,6 @@ def main(cli_args: Optional[List[str]] = None) -> int:
     config = AppConfig.load_from_yaml(args.config_path)
     if args.base_prefix:
         config.s3.base_prefix = args.base_prefix
-    if args.output_dir:
-        config.execution.local_output_dir = args.output_dir
 
     batch_file = args.batch_file
     if not batch_file:
@@ -307,6 +309,7 @@ def main(cli_args: Optional[List[str]] = None) -> int:
                 [{"key": f"dlm_kpi_new/{name}", "name": name, "size": 1024} for name in EXPECTED_PARQUET_FILES],
                 None,
             )
+            mock_s3.upload_bytes.return_value = True
 
             run_batch_check(batch_file_path=batch_file, config=config, s3_service=mock_s3)
         else:

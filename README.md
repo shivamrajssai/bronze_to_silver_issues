@@ -15,8 +15,6 @@ bronze_to_silver_issues/
 │   └── all_surveys.txt          # 697 surveys (zone,phase,cycle,upc)
 ├── config/
 │   └── config.yaml              # Silver & Bronze S3 paths and execution settings
-├── output/
-│   └── .gitkeep
 ├── src/bronze_to_silver_issues/
 │   ├── __init__.py
 │   ├── cli.py                   # Unified entry point & execution summary
@@ -59,8 +57,8 @@ python main.py
 Optional flags:
 
 ```bash
-# Specify a custom batch file or output directory
-python main.py --batch-file batch/all_surveys.txt --output-dir output
+# Specify a custom batch file
+python main.py --batch-file batch/all_surveys.txt
 
 # Offline dry-run verification (no AWS credentials required)
 python main.py --dry-run
@@ -68,7 +66,7 @@ python main.py --dry-run
 
 ## Output Workbook
 
-Each execution generates **one Excel workbook (`.xlsx`)** in `output/logs_check/<batch_stem>.xlsx` (no CSV files are produced) containing **two worksheets**:
+Each execution generates **one Excel workbook (`.xlsx`)** directly in S3 at `s3://dhms-new-stgae/DHMS/NSV/Silver/logs check/<batch_stem>.xlsx` (no local `output/` folder or CSV files are produced) containing **two worksheets**:
 
 1. **`Survey Logs Check`** (Primary Monitoring Report):
    - `run_summary` (15 columns): `started`, `finished`, `seconds`, `zone`, `phase`, `cycle`, `upc`, `status`, `tables`, `rows`, `dq_pass`, `dq_warn`, `dq_fail`, `dq_skip`, `error`
