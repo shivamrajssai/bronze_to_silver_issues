@@ -1,0 +1,47 @@
+# Configuration for Consolidated Bronze-to-Silver Monitoring & Issue Diagnosis
+s3:
+  # Base S3 URI where Silver data resides
+  base_prefix: "s3://dhms-new-stgae/DHMS/NSV/Silver/"
+
+  # Candidate zones to search if zone is not provided or auto-discovery is needed
+  candidate_zones:
+    - "B"
+    - "A"
+    - "C"
+    - "D"
+    - "E"
+
+  # Prefix pattern for surveys
+  # Variables available: {zone}, {phase}, {cycle}, {upc}
+  prefix_template: "Zone={zone}/Phase={phase}/Cycle={cycle}/UPC={upc}/"
+
+  # Relative paths inside each survey prefix
+  run_summary_rel_path: "dlm_logs/run_summary.csv"
+  parquet_dir_rel_path: "dlm_kpi_new/"
+  dq_report_rel_path: "dlm_logs/dq_report.csv"
+
+  # Expected parquet count under parquet_dir_rel_path
+  expected_parquet_count: 18
+
+  # Output destination folder name inside base_prefix
+  output_folder_name: "logs check"
+
+  # Optional master UPC project file (CSV or JSON, local or S3) to resolve UPC -> Zone
+  master_upc_project_path: ""
+
+  # Bronze S3 roots for detailed issue diagnosis (NSV and NSV_Backup)
+  bronze_raw_root: "s3://nhai-dhms-uat/nsv-extracted-bronze-layer//unity-catalog/7474657023733156/__unitystorage/catalogs/55f24056-457d-4fa3-8b3e-37e087c38424/volumes/c64fa424-f253-41fb-88aa-7cc7169eea13/final_bronze_output"
+  bronze_root: ""
+  bronze_nsv_root: ""
+  bronze_nsv_backup_root: ""
+
+execution:
+  # Batch size check warning threshold
+  recommended_batch_size: 697
+  # Timeout per S3 call in seconds
+  s3_timeout_seconds: 30
+  # Parallel workers for Bronze issue diagnosis
+  diagnosis_workers: 8
+  # Local output directory
+  local_output_dir: "output"
+
